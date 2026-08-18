@@ -4,3 +4,8 @@ dist
 .freebuff/
 /src/generated/prisma
 
+# Internship boilerplate — kept locally, not part of the repo
+boilerplate.bat
+instructions.md
+instructions.pdf
+
