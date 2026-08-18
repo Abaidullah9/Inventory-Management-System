@@ -1,0 +1,11 @@
+model TransferItem {
+  id         String   @id @default(uuid())
+  transferId String
+  productId  String
+  quantity   Int
+  transfer   Transfer @relation(fields: [transferId], references: [id])
+  product    Product  @relation(fields: [productId], references: [id])
+
+  @@index([transferId])
+  @@index([productId])
+}

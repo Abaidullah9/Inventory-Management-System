@@ -1,0 +1,20 @@
+model StockReservation {
+  id          String            @id @default(uuid())
+  orderId     String
+  productId   String
+  locationId  String
+  quantity    Int
+  status      ReservationStatus @default(ACTIVE)
+  expiresAt   DateTime
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  order       Order             @relation(fields: [orderId], references: [id])
+  orderItemId String
+  orderItem   OrderItem         @relation(fields: [orderItemId], references: [id])
+  product     Product           @relation(fields: [productId], references: [id])
+  location    Location          @relation(fields: [locationId], references: [id])
+
+  @@index([status, expiresAt])
+  @@index([orderId])
+  @@index([orderItemId])
+}

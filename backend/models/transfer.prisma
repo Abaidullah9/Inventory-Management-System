@@ -1,0 +1,14 @@
+model Transfer {
+  id             String         @id @default(uuid())
+  fromLocationId String
+  toLocationId   String
+  status         TransferStatus @default(PENDING)
+  items          TransferItem[]
+  fromLocation   Location       @relation("TransferFrom", fields: [fromLocationId], references: [id])
+  toLocation     Location       @relation("TransferTo", fields: [toLocationId], references: [id])
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([fromLocationId])
+  @@index([toLocationId])
+}

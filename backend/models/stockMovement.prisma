@@ -1,0 +1,20 @@
+model StockMovement {
+  id            String                 @id @default(uuid())
+  productId     String
+  locationId    String
+  type          MovementType
+  quantity      Int
+  unitCost      Decimal?               @db.Decimal(12, 4)
+  referenceId   String?
+  referenceType MovementReferenceType?
+  reason        String?
+  performedById String?
+  performedBy   User?                  @relation(fields: [performedById], references: [id])
+  product       Product                @relation(fields: [productId], references: [id])
+  location      Location               @relation(fields: [locationId], references: [id])
+  createdAt     DateTime               @default(now())
+
+  @@index([productId, locationId, createdAt])
+  @@index([performedById])
+  @@index([referenceId])
+}

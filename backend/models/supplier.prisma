@@ -1,0 +1,9 @@
+model Supplier {
+  id             String          @id @default(uuid())
+  name           String
+  contactEmail   String?
+  contactPhone   String?
+  isActive       Boolean         @default(true)
+  purchaseOrders PurchaseOrder[]
+  createdAt      DateTime        @default(now())
+}

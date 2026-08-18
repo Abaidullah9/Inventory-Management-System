@@ -1,0 +1,15 @@
+model Location {
+  id                String             @id @default(uuid())
+  name              String
+  type              LocationType       @default(WAREHOUSE)
+  priority          Int                @default(0)
+  isActive          Boolean            @default(true)
+  inventory         InventoryItem[]
+  reservations      StockReservation[]
+  movements         StockMovement[]
+  ordersPreferring  Order[]
+  purchaseOrders    PurchaseOrder[]
+  outgoingTransfers Transfer[]         @relation("TransferFrom")
+  incomingTransfers Transfer[]         @relation("TransferTo")
+  createdAt         DateTime           @default(now())
+}
