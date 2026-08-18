@@ -2,6 +2,28 @@
 
 A small inventory + warehouse + order management backend built with **Express 5**, **Prisma 7**, and **PostgreSQL** — modeled as a service layer over atomic, transaction-threaded inventory primitives.
 
+[![GitHub](https://img.shields.io/badge/GitHub-Abaidullah9%2FInventory--Management--System-181717?logo=github&logoColor=white)](https://github.com/Abaidullah9/Inventory-Management-System)
+[![version](https://img.shields.io/github/package-json/v/Abaidullah9/Inventory-Management-System)](https://github.com/Abaidullah9/Inventory-Management-System/blob/master/package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://github.com/Abaidullah9/Inventory-Management-System)
+[![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://github.com/Abaidullah9/Inventory-Management-System)
+[![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)](https://github.com/Abaidullah9/Inventory-Management-System)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://github.com/Abaidullah9/Inventory-Management-System)
+[![License](https://img.shields.io/badge/license-ISC-green)](https://github.com/Abaidullah9/Inventory-Management-System/blob/master/package.json)
+
+## Live demo
+
+No public deployment yet — the API runs locally, and you can be poking at it in about two minutes:
+
+1. **Clone** — `git clone https://github.com/Abaidullah9/Inventory-Management-System.git`
+2. **Run** (needs Node ≥ 20 and PostgreSQL — see [Getting Started](#getting-started)):
+   ```bash
+   npm install && npm run db:migrate && npm run db:seed && npm run dev
+   ```
+3. **Open the interactive docs** — http://localhost:5000/api/docs (Swagger UI; every endpoint is tryable from the browser).
+4. **Log in** as the seeded admin (`admin@example.com` / `admin123`), place → pay → ship → deliver an order, then watch every stock change appear in the audit trail at `GET /api/inventory/movements`.
+
+For ready-to-run requests, import the [Postman collection](postman/) or follow the [API reference](#api-reference) below.
+
 ## Features
 
 - **Atomic stock primitives** — every stock mutation is a single `UPDATE ... RETURNING` with its guard in the `WHERE` clause, so concurrent writers serialize on the Postgres row lock (no overselling, proven by tests).
