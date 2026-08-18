@@ -1,0 +1,961 @@
+{
+  "info": {
+    "name": "Inventory Management System API",
+    "_postman_id": "f1d8c2a4-9b3e-4c5d-8e6f-7a8b9c0d1e2f",
+    "description": "Complete API reference for the Inventory Management System (Express 5 + Prisma 7 + PostgreSQL).\n\nImport the matching environment file first, then run **Auth → Login** to capture a JWT token. List endpoints auto-capture IDs (productId, locationId, supplierId, …) into environment variables, so most requests work out of the box.\n\nAll protected requests use `Authorization: Bearer {{token}}`. Responses follow `{ \"success\": true, \"data\": … }`.\n\nSee README.md for the full API reference.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /api/health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Liveness/readiness probe. 200 when the DB answers, 503 when unreachable."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST /api/auth/register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"customer@example.com\",\n    \"password\": \"secret123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Self-registration always creates a CUSTOMER. Returns `{ user, token }` (201). Duplicate email → 409."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/auth/login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.token) {",
+                  "    pm.environment.set('token', json.data.token);",
+                  "    pm.environment.set('userId', json.data.user.id);",
+                  "    console.log('Token captured (' + json.data.user.role + ')');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"admin@example.com\",\n    \"password\": \"admin123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Logs in with the seeded admin and stores the JWT in the `token` environment variable (7-day expiry)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "GET /api/products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.length) {",
+                  "    pm.environment.set('productId', json.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"]
+            },
+            "description": "Public. Active products, newest first."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/products/:id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products", "{{productId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data) {",
+                  "    pm.environment.set('productId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"sku\": \"MOUSE-WL-002\",\n    \"name\": \"Wireless Mouse 2\",\n    \"description\": \"Bluetooth, USB-C\",\n    \"price\": 5499,\n    \"allowBackorder\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"]
+            },
+            "description": "Requires ADMIN or STAFF. `sku`/`name` required, `price` > 0, `allowBackorder` defaults to false."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/products/:id",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"sku\": \"MOUSE-WL-002\",\n    \"name\": \"Wireless Mouse 2 Pro\",\n    \"description\": \"Bluetooth, USB-C, silent clicks\",\n    \"price\": 5999,\n    \"allowBackorder\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products", "{{productId}}"]
+            },
+            "description": "Requires ADMIN or STAFF. Full replacement of the product fields."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/products/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products", "{{productId}}"]
+            },
+            "description": "Requires ADMIN. Soft delete (`isActive = false`)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Suppliers",
+      "item": [
+        {
+          "name": "GET /api/suppliers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.length) {",
+                  "    pm.environment.set('supplierId', json.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "suppliers"]
+            },
+            "description": "Public. Active suppliers, newest first."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/suppliers/:id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers/{{supplierId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "suppliers", "{{supplierId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/suppliers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data) {",
+                  "    pm.environment.set('supplierId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Northern Components\",\n    \"contactEmail\": \"sales@northern.com\",\n    \"contactPhone\": \"0300-9999999\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "suppliers"]
+            },
+            "description": "Requires ADMIN or STAFF. Only `name` is required."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/suppliers/:id",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Northern Components\",\n    \"contactEmail\": \"orders@northern.com\",\n    \"contactPhone\": \"0300-9999999\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers/{{supplierId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "suppliers", "{{supplierId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/suppliers/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/suppliers/{{supplierId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "suppliers", "{{supplierId}}"]
+            },
+            "description": "Requires ADMIN. Soft delete."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Locations",
+      "item": [
+        {
+          "name": "GET /api/locations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.length) {",
+                  "    pm.environment.set('locationId', json.data[0].id);",
+                  "    if (json.data[1]) pm.environment.set('toLocationId', json.data[1].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/locations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "locations"]
+            },
+            "description": "Public. Ordered by `priority` ascending. Captures `locationId` (first) and `toLocationId` (second) for transfers."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/locations/:id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/locations/{{locationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "locations", "{{locationId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/locations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data) {",
+                  "    pm.environment.set('locationId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"North Fulfillment\",\n    \"type\": \"WAREHOUSE\",\n    \"priority\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/locations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "locations"]
+            },
+            "description": "Requires ADMIN or STAFF. `type` is WAREHOUSE | RETAIL (default WAREHOUSE), `priority` is a non-negative integer (default 0)."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/locations/:id",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"North Fulfillment\",\n    \"type\": \"WAREHOUSE\",\n    \"priority\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/locations/{{locationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "locations", "{{locationId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/locations/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/locations/{{locationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "locations", "{{locationId}}"]
+            },
+            "description": "Requires ADMIN. Soft delete."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "GET /api/inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/inventory",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "inventory"]
+            },
+            "description": "Public. All inventory rows with computed `quantityAvailable`. Optional filters: `?productId=…&locationId=…`."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/inventory/available/:productId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/inventory/available/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "inventory", "available", "{{productId}}"]
+            },
+            "description": "Public. Available stock per location for one product, best fulfillment source first."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/inventory/movements",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/inventory/movements?referenceType=ORDER&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "inventory", "movements"],
+              "query": [
+                { "key": "referenceType", "value": "ORDER", "description": "ORDER | PURCHASE_ORDER | TRANSFER | ADJUSTMENT" },
+                { "key": "referenceId", "value": "", "description": "Trace every change caused by one document", "disabled": true },
+                { "key": "productId", "value": "", "disabled": true },
+                { "key": "locationId", "value": "", "disabled": true },
+                { "key": "type", "value": "", "description": "Movement type, e.g. SALE, RESERVATION_PLACED", "disabled": true },
+                { "key": "performedById", "value": "", "disabled": true },
+                { "key": "limit", "value": "10", "description": "1–200, default 50" },
+                { "key": "offset", "value": "0" }
+              ]
+            },
+            "description": "Requires ADMIN or STAFF. The full stock audit ledger, newest first. All filters optional."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/inventory/adjust",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"productId\": \"{{productId}}\",\n    \"locationId\": \"{{locationId}}\",\n    \"newCount\": 24,\n    \"reason\": \"physical count\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/inventory/adjust",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "inventory", "adjust"]
+            },
+            "description": "Requires ADMIN or STAFF. Cycle count: force `quantityOnHand` to `newCount` (non-negative int); writes an ADJUSTMENT movement."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/inventory/return",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"productId\": \"{{productId}}\",\n    \"locationId\": \"{{locationId}}\",\n    \"quantity\": 2,\n    \"condition\": \"RESELLABLE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/inventory/return",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "inventory", "return"]
+            },
+            "description": "Requires ADMIN or STAFF. Puts returned stock back on hand (`RETURN_RESELLABLE` / `RETURN_DAMAGED` movement)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "POST /api/orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data) {",
+                  "    pm.environment.set('orderId', json.data.id);",
+                  "    console.log('Order ' + json.data.orderNumber + ' → ' + json.data.status);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"items\": [\n        { \"productId\": \"{{productId}}\", \"quantity\": 2 }\n    ],\n    \"preferredLocationId\": \"{{locationId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders"]
+            },
+            "description": "Any authenticated user. Reserves stock atomically per line (201). Insufficient stock without backorder → 409 and full rollback. Captures `orderId`."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders"]
+            },
+            "description": "Customers see their own orders; ADMIN/STAFF see all."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/orders/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{orderId}}"]
+            },
+            "description": "Customers restricted to their own orders (403 otherwise)."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/orders/:id/pay",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/pay",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{orderId}}", "pay"]
+            },
+            "description": "Owner only. `PENDING → PAID`. No body."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/orders/:id/ship",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/ship",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{orderId}}", "ship"]
+            },
+            "description": "ADMIN or STAFF. Consumes ACTIVE reservations → SHIPPED (or PARTIALLY_FULFILLED). No body."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/orders/:id/cancel",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{orderId}}", "cancel"]
+            },
+            "description": "Owner only. Releases ACTIVE reservations back to stock → CANCELLED. No body."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/orders/:id/deliver",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/deliver",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{orderId}}", "deliver"]
+            },
+            "description": "ADMIN or STAFF. `SHIPPED → DELIVERED`. No body."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Purchase Orders",
+      "item": [
+        {
+          "name": "POST /api/purchase-orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data) {",
+                  "    pm.environment.set('purchaseOrderId', json.data.id);",
+                  "    if (json.data.items && json.data.items.length) {",
+                  "        pm.environment.set('purchaseOrderItemId', json.data.items[0].id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"supplierId\": \"{{supplierId}}\",\n    \"locationId\": \"{{locationId}}\",\n    \"items\": [\n        { \"productId\": \"{{productId}}\", \"quantityOrdered\": 20, \"unitCost\": 300000 }\n    ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "purchase-orders"]
+            },
+            "description": "ADMIN or STAFF. Creates a DRAFT PO (201). Captures `purchaseOrderId` and `purchaseOrderItemId`."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/purchase-orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "purchase-orders"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/purchase-orders/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "purchase-orders", "{{purchaseOrderId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/purchase-orders/:id/receive",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"items\": [\n        { \"id\": \"{{purchaseOrderItemId}}\", \"quantityReceived\": 20 }\n    ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}/receive",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "purchase-orders", "{{purchaseOrderId}}", "receive"]
+            },
+            "description": "ADMIN or STAFF. `id` is a PO line item id. Auto `DRAFT → SENT`, weighted-average cost update, PURCHASE_RECEIPT movement. Over-receiving → 400."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/purchase-orders/:id/close",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}/close",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "purchase-orders", "{{purchaseOrderId}}", "close"]
+            },
+            "description": "ADMIN or STAFF. `RECEIVED → CLOSED`. No body."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/purchase-orders/:id/cancel",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/purchase-orders/{{purchaseOrderId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "purchase-orders", "{{purchaseOrderId}}", "cancel"]
+            },
+            "description": "ADMIN or STAFF. Cancel while DRAFT / SENT / PARTIALLY_RECEIVED. No body."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Transfers",
+      "item": [
+        {
+          "name": "POST /api/transfers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data) {",
+                  "    pm.environment.set('transferId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"fromLocationId\": \"{{locationId}}\",\n    \"toLocationId\": \"{{toLocationId}}\",\n    \"items\": [\n        { \"productId\": \"{{productId}}\", \"quantity\": 5 }\n    ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "ADMIN or STAFF. Creates a PENDING transfer (201); from/to locations must differ. Captures `transferId`."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/transfers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/transfers/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{transferId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "{{transferId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/transfers/:id/approve",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{transferId}}/approve",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "{{transferId}}", "approve"]
+            },
+            "description": "ADMIN or STAFF. Availability check at source → APPROVED. No body."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/transfers/:id/start",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{transferId}}/start",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "{{transferId}}", "start"]
+            },
+            "description": "ADMIN or STAFF. `APPROVED → IN_TRANSIT`. No body."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/transfers/:id/complete",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{transferId}}/complete",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "{{transferId}}", "complete"]
+            },
+            "description": "ADMIN or STAFF. Moves stock (source −, destination +) with the source cost basis → COMPLETED. No body."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/transfers/:id/cancel",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{transferId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "{{transferId}}", "cancel"]
+            },
+            "description": "ADMIN or STAFF. Cancel while PENDING / APPROVED. No body."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "GET /api/reports/valuation",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/valuation",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "valuation"]
+            },
+            "description": "ADMIN or STAFF. Stock valuation: on-hand × weighted average cost, per product and in total."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/reports/cogs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/cogs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "cogs"]
+            },
+            "description": "ADMIN or STAFF. Cost of goods sold from SALE movements → `{ total, count }`."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/reports/low-stock",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/low-stock",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "low-stock"]
+            },
+            "description": "ADMIN or STAFF. Items at or below their reorder point, with computed `quantityAvailable`."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" }
+  ]
+}
